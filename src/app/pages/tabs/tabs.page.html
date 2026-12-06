@@ -1,0 +1,25 @@
+<ion-tabs>
+  <ion-tab-bar slot="bottom" class="clean-tab-bar">
+    <ion-tab-button tab="roulette" href="/tabs/roulette">
+      <ion-icon name="aperture-outline"></ion-icon>
+      <ion-label>Ruleta</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button tab="progress" href="/tabs/progress">
+      <ion-icon name="trophy-outline"></ion-icon>
+      <ion-label>Progreso</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button tab="friends" href="/tabs/friends">
+      <ion-icon name="people-outline"></ion-icon>
+      <ion-label>Amigos</ion-label>
+    </ion-tab-button>
+
+    @if (isAdmin()) {
+      <ion-tab-button tab="admin" href="/tabs/admin">
+        <ion-icon name="shield-checkmark-outline"></ion-icon>
+        <ion-label>Admin</ion-label>
+      </ion-tab-button>
+    }
+  </ion-tab-bar>
+</ion-tabs>

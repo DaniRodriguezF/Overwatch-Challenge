@@ -1,2 +1,69 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+:root {
+  color-scheme: dark;
+
+  /* Superficies oscuras translúcidas (estilo Overwatch Dark Glass) */
+  --app-bg: #090b10;
+  --app-surface: rgba(20, 24, 34, 0.78);
+  --app-surface-solid: #141822;
+  --app-surface-2: rgba(10, 13, 20, 0.74);
+  --app-border: rgba(255, 255, 255, 0.085);
+  --app-border-strong: rgba(255, 255, 255, 0.14);
+
+  /* Acento principal (Ámbar Overwatch) */
+  --app-accent: #f08c00;
+  --app-accent-soft: rgba(240, 140, 0, 0.14);
+  --app-accent-ink: #111318;
+
+  /* Roles */
+  --role-tank: #60a5fa;
+  --role-tank-bg: rgba(96, 165, 250, 0.13);
+  --role-damage: #f87171;
+  --role-damage-bg: rgba(248, 113, 113, 0.13);
+  --role-support: #34d399;
+  --role-support-bg: rgba(52, 211, 153, 0.13);
+
+  /* Estados y texto */
+  --app-win: #22c55e;
+  --app-win-soft: rgba(34, 197, 94, 0.14);
+  --app-loss: #ef4444;
+  --app-loss-soft: rgba(239, 68, 68, 0.14);
+  --app-text: #f1f5f9;
+  --app-text-secondary: #94a3b8;
+  --app-text-muted: #64748b;
+
+  /* Variables base de Ionic */
+  --ion-background-color: #090b10;
+  --ion-background-color-rgb: 9, 11, 16;
+  --ion-text-color: #f1f5f9;
+  --ion-text-color-rgb: 241, 245, 249;
+
+  --ion-card-background: #141822;
+  --ion-item-background: transparent;
+  --ion-toolbar-background: rgba(11, 14, 22, 0.8);
+  --ion-toolbar-color: #f1f5f9;
+  --ion-tab-bar-background: rgba(11, 14, 22, 0.88);
+  --ion-tab-bar-color: #64748b;
+  --ion-tab-bar-color-selected: #f08c00;
+
+  --ion-color-primary: #f08c00;
+  --ion-color-primary-rgb: 240, 140, 0;
+  --ion-color-primary-contrast: #111318;
+  --ion-color-primary-contrast-rgb: 17, 19, 24;
+  --ion-color-primary-shade: #d37b00;
+  --ion-color-primary-tint: #f2981a;
+
+  --ion-color-success: #22c55e;
+  --ion-color-success-rgb: 34, 197, 94;
+  --ion-color-success-contrast: #052e16;
+  --ion-color-success-contrast-rgb: 5, 46, 22;
+
+  --ion-color-danger: #ef4444;
+  --ion-color-danger-rgb: 239, 68, 68;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+
+  --ion-color-medium: #64748b;
+  --ion-color-medium-rgb: 100, 116, 139;
+  --ion-color-medium-contrast: #ffffff;
+  --ion-color-medium-contrast-rgb: 255, 255, 255;
+}

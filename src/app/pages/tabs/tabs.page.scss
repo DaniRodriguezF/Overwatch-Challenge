@@ -1,0 +1,49 @@
+.clean-tab-bar {
+  --background: rgba(11, 14, 22, 0.88);
+  --border: 1px solid rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  height: 60px;
+  padding-bottom: env(safe-area-inset-bottom);
+
+  ion-tab-button {
+    --color: var(--app-text-muted);
+    --color-selected: var(--app-accent);
+    position: relative;
+    transition: color 0.18s ease;
+
+    ion-icon {
+      font-size: 21px;
+      margin-bottom: 2px;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    ion-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+
+    &.tab-selected {
+      ion-icon {
+        transform: translateY(-1px) scale(1.06);
+      }
+
+      &::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 26%;
+        right: 26%;
+        height: 2px;
+        border-radius: 0 0 4px 4px;
+        background: linear-gradient(
+          90deg,
+          transparent 0%,
+          rgba(240, 140, 0, 0.95) 50%,
+          transparent 100%
+        );
+      }
+    }
+  }
+}

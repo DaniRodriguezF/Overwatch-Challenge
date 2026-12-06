@@ -1,37 +1,475 @@
-/*
- * App Global CSS
- * ----------------------------------------------------------------------------
- * Put style rules here that you want to apply globally. These styles are for
- * the entire app and not just one component. Additionally, this file can be
- * used as an entry point to import other CSS/Sass files to be included in the
- * output CSS.
- * For more information on global stylesheets, visit the documentation:
- * https://ionicframework.com/docs/layout/global-stylesheets
- */
-
-/* Core CSS required for Ionic components to work properly */
 @import "@ionic/angular/css/core.css";
-
-/* Basic CSS for apps built with Ionic */
 @import "@ionic/angular/css/normalize.css";
 @import "@ionic/angular/css/structure.css";
 @import "@ionic/angular/css/typography.css";
 @import "@ionic/angular/css/display.css";
-
-/* Optional CSS utils that can be commented out */
 @import "@ionic/angular/css/padding.css";
 @import "@ionic/angular/css/float-elements.css";
 @import "@ionic/angular/css/text-alignment.css";
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
- */
+* {
+  box-sizing: border-box;
+}
 
-/* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+html,
+body {
+  background: var(--app-bg);
+  color: var(--app-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI',
+    Roboto, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ==========================================
+   Fondo atmosférico global (mismo estilo Login)
+   ========================================== */
+ion-content {
+  --background: #090b10;
+}
+
+ion-content::part(background) {
+  background-color: #090b10;
+  background-image:
+    radial-gradient(
+      ellipse 115% 42% at 50% -6%,
+      rgba(240, 140, 0, 0.17) 0%,
+      rgba(240, 140, 0, 0.045) 45%,
+      transparent 74%
+    ),
+    radial-gradient(
+      circle 340px at -10% 102%,
+      rgba(59, 130, 246, 0.13) 0%,
+      rgba(33, 143, 254, 0.03) 48%,
+      transparent 72%
+    ),
+    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(180deg, #0d111a 0%, #090b10 56%, #0c1018 100%);
+  background-size:
+    100% 100%,
+    100% 100%,
+    36px 36px,
+    36px 36px,
+    100% 100%;
+  background-repeat: no-repeat, no-repeat, repeat, repeat, no-repeat;
+}
+
+/* ==========================================
+   Header translúcido estilo cristal oscuro
+   ========================================== */
+ion-header {
+  box-shadow: none !important;
+
+  &::after {
+    display: none !important;
+  }
+
+  ion-toolbar {
+    --background: rgba(11, 14, 22, 0.78);
+    --border-color: rgba(255, 255, 255, 0.08);
+    --border-width: 0 0 1px 0;
+    --min-height: 54px;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+}
+
+ion-title {
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+/* ==========================================
+   Animación suave al cambiar entre Tabs
+   ========================================== */
+@keyframes owTabEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+ion-tabs .ion-page:not(.ion-page-hidden) .page-wrap {
+  animation: owTabEnter 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ion-tabs .ion-page:not(.ion-page-hidden) .page-wrap {
+    animation: none;
+  }
+}
+
+/* ==========================================
+   Contenedor principal y tarjetas Dark Glass
+   ========================================== */
+.page-wrap {
+  width: 100%;
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 16px 16px 34px;
+}
+
+.surface-card {
+  position: relative;
+  overflow: hidden;
+  background: var(--app-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--app-border);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.34),
+    inset 0 1px 0 rgba(255, 255, 255, 0.065);
+}
+
+/* Botón primario ámbar (idéntico al Login) */
+.btn-primary {
+  --background: var(--app-accent);
+  --background-activated: #d97e00;
+  --background-hover: #f59812;
+  --color: var(--app-accent-ink);
+  --border-radius: 12px;
+  --box-shadow: 0 10px 24px rgba(240, 140, 0, 0.22);
+  font-weight: 800;
+  font-size: 0.94rem;
+  letter-spacing: -0.01em;
+  height: 48px;
+  margin: 0;
+  text-transform: none;
+  transition: transform 0.14s ease;
+
+  &:active {
+    transform: scale(0.985);
+  }
+}
+
+/* Etiqueta discreta de rol con punto de color */
+.role-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--app-text-secondary);
+
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  &.tank::before {
+    background: var(--role-tank);
+  }
+
+  &.damage::before {
+    background: var(--role-damage);
+  }
+
+  &.support::before {
+    background: var(--role-support);
+  }
+}
+
+/* Segmento de roles translúcido */
+.role-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(16, 20, 30, 0.78);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--app-border);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  margin-bottom: 14px;
+}
+
+.role-tab {
+  height: 38px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--app-text-secondary);
+  font-size: clamp(0.76rem, 3vw, 0.84rem);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.16s ease,
+    color 0.16s ease,
+    border-color 0.16s ease;
+
+  &.active {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: rgba(255, 255, 255, 0.08);
+    color: var(--app-text);
+  }
+
+  &.active.tank {
+    background: var(--role-tank-bg);
+    border-color: rgba(96, 165, 250, 0.28);
+    color: var(--role-tank);
+  }
+
+  &.active.damage {
+    background: var(--role-damage-bg);
+    border-color: rgba(248, 113, 113, 0.28);
+    color: var(--role-damage);
+  }
+
+  &.active.support {
+    background: var(--role-support-bg);
+    border-color: rgba(52, 211, 153, 0.28);
+    color: var(--role-support);
+  }
+
+  &.active.all {
+    background: var(--app-accent-soft);
+    border-color: rgba(240, 140, 0, 0.32);
+    color: var(--app-accent);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
+
+/* Chips de filtro de estado */
+.filter-chips {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 14px;
+  overflow-x: auto;
+}
+
+.filter-chip {
+  flex: 1;
+  min-width: 74px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--app-border);
+  background: rgba(16, 20, 30, 0.6);
+  color: var(--app-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+
+  &.active {
+    background: rgba(240, 140, 0, 0.14);
+    border-color: rgba(240, 140, 0, 0.38);
+    color: var(--app-accent);
+  }
+}
+
+/* Barra de progreso elegante */
+.bar-track {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #f08c00 0%, #fbbf24 100%);
+    transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+/* Indicador minimalista de 2 victorias */
+.win-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+
+  span {
+    width: 16px;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+
+    &.on {
+      background: var(--app-win);
+      border-color: var(--app-win);
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.38);
+    }
+  }
+}
+
+/* Lista limpia de héroes en Dark Glass (Progreso y Detalle de Amigo) */
+.hero-list {
+  background: var(--app-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--app-border);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow:
+    0 16px 36px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.hero-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  .hero-item-left {
+    min-width: 0;
+  }
+
+  .hero-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 2px;
+  }
+
+  h4 {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--app-text);
+  }
+
+  .now-badge {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--app-accent);
+    background: var(--app-accent-soft);
+    border: 1px solid rgba(240, 140, 0, 0.3);
+    padding: 2px 7px;
+    border-radius: 6px;
+  }
+
+  .hero-item-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    flex-shrink: 0;
+  }
+
+  .done-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--app-win);
+
+    ion-icon {
+      font-size: 16px;
+    }
+  }
+
+  .wins-inline {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--app-text-secondary);
+  }
+
+  .loss-note {
+    font-size: 0.74rem;
+    color: var(--app-text-muted);
+  }
+}
+
+/* Inputs oscuros con foco ámbar (mismo estilo Login) */
+.field-block {
+  margin-bottom: 14px;
+
+  label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--app-text-secondary);
+    margin: 0 0 7px 2px;
+  }
+}
+
+.clean-input-wrap {
+  display: flex;
+  align-items: center;
+  background: rgba(10, 13, 20, 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 0 13px;
+  min-height: 48px;
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
+
+  ion-input,
+  ion-select {
+    --padding-start: 0;
+    --padding-end: 0;
+    --color: var(--app-text);
+    --placeholder-color: #556075;
+    --placeholder-opacity: 1;
+    font-size: 0.94rem;
+    width: 100%;
+  }
+
+  &:focus-within {
+    background: rgba(12, 16, 24, 0.92);
+    border-color: rgba(240, 140, 0, 0.65);
+    box-shadow: 0 0 0 3px rgba(240, 140, 0, 0.12);
+  }
+}
+
+.empty-card {
+  text-align: center;
+  padding: 30px 18px;
+  color: var(--app-text-secondary);
+
+  ion-icon {
+    font-size: 34px;
+    color: var(--app-accent);
+    margin-bottom: 8px;
+  }
+
+  h3 {
+    margin: 0 0 4px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    color: var(--app-text);
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+}

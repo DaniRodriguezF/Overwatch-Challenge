@@ -1,0 +1,563 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Ruleta</ion-title>
+    <ion-buttons slot="end">
+      @if (profile(); as user) {
+        <span class="header-user">{{ user.displayName }}</span>
+      }
+      <ion-button
+        (click)="toggleSound()"
+        [attr.aria-label]="
+          soundEnabled() ? 'Silenciar sonido de ruleta' : 'Activar sonido de ruleta'
+        "
+      >
+        <ion-icon
+          slot="icon-only"
+          [name]="soundEnabled() ? 'volume-high-outline' : 'volume-mute-outline'"
+        ></ion-icon>
+      </ion-button>
+      <ion-button (click)="onLogout()" aria-label="Cerrar sesión">
+        <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <!-- Confeti ligero al completar un héroe (2/2) o rol -->
+  @if (confettiPieces().length > 0) {
+    <div class="confetti-layer" aria-hidden="true">
+      @for (piece of confettiPieces(); track piece.id) {
+        <span
+          class="confetti-piece"
+          [style.left.%]="piece.x"
+          [style.width.px]="piece.size"
+          [style.height.px]="piece.size * 0.65"
+          [style.backgroundColor]="piece.color"
+          [style.animationDelay.ms]="piece.delay"
+          [style.animationDuration.ms]="piece.duration"
+          [style.--drift.px]="piece.drift"
+          [style.--rot.deg]="piece.rotate"
+        ></span>
+      }
+    </div>
+  }
+
+  <div class="page-wrap">
+    <!-- Banner de celebración -->
+    @if (celebration(); as cel) {
+      <div class="celebration-banner" [class.role-complete]="cel.isRoleComplete">
+        <div class="cel-icon">
+          <ion-icon name="trophy-outline"></ion-icon>
+        </div>
+        <div class="cel-copy">
+          <strong>{{ cel.title }}</strong>
+          <span>{{ cel.subtitle }}</span>
+        </div>
+        <button
+          type="button"
+          class="cel-close"
+          (click)="dismissCelebration()"
+          aria-label="Cerrar celebración"
+        >
+          <ion-icon name="close-outline"></ion-icon>
+        </button>
+      </div>
+    }
+
+    <!-- Controles superiores -->
+    <div class="top-controls" [class.focus-dim]="isSpinning()">
+      <div class="role-tabs">
+        @for (opt of roleOptions; track opt.id) {
+          <button
+            type="button"
+            class="role-tab"
+            [class]="opt.css"
+            [class.active]="selectedRole() === opt.id"
+            [disabled]="isLocked()"
+            (click)="selectRole(opt.id)"
+          >
+            {{ opt.label }}
+          </button>
+        }
+      </div>
+
+      <div class="meta-strip">
+        <span>Disponibles: <strong>{{ eligibleHeroes().length }}</strong></span>
+        <span>
+          Completados:
+          <strong>{{ roleCompletedCount() }}/{{ heroesInRole().length }}</strong>
+        </span>
+      </div>
+
+      <!-- Bloque Modo Ranked -->
+      <div class="surface-card ranked-card" [class.active]="rankedMode()">
+        <div class="ranked-head">
+          <div class="ranked-copy">
+            <div class="ranked-title-row">
+              <h3>Modo Ranked</h3>
+              @if (rankedMode()) {
+                <span class="ban-counter">
+                  {{ bannedHeroIds().length }}/{{ MAX_BANS }} bloqueados
+                </span>
+              }
+            </div>
+            <p>
+              @if (rankedMode()) {
+                Se rehabilitan automáticamente al terminar la partida.
+              } @else {
+                Bloquea hasta {{ MAX_BANS }} héroes para esta partida.
+              }
+            </p>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            class="switch-btn"
+            [class.on]="rankedMode()"
+            [attr.aria-checked]="rankedMode()"
+            [disabled]="isLocked()"
+            (click)="toggleRankedMode()"
+            aria-label="Activar o desactivar Modo Ranked"
+          >
+            <span class="switch-knob"></span>
+          </button>
+        </div>
+
+        @if (rankedMode()) {
+          @if (bannedHeroes().length > 0) {
+            <div class="banned-chips">
+              @for (hero of bannedHeroes(); track hero.id) {
+                <button
+                  type="button"
+                  class="ban-chip"
+                  [disabled]="isLocked()"
+                  (click)="toggleBanHero(hero.id)"
+                >
+                  <span class="dot" [class]="hero.role.toLowerCase()"></span>
+                  <span>{{ hero.name }}</span>
+                  @if (!isLocked()) {
+                    <ion-icon name="close-outline"></ion-icon>
+                  }
+                </button>
+              }
+            </div>
+          }
+
+          @if (!hasActiveHero() && !wildcardActive() && trapState() === null) {
+            <div class="ranked-actions">
+              <button
+                type="button"
+                class="picker-toggle-btn"
+                [disabled]="isSpinning()"
+                (click)="toggleBanPicker()"
+              >
+                <ion-icon name="ban-outline"></ion-icon>
+                <span>
+                  {{
+                    showBanPicker()
+                      ? 'Ocultar lista'
+                      : 'Elegir héroes bloqueados'
+                  }}
+                </span>
+                <ion-icon
+                  [name]="
+                    showBanPicker()
+                      ? 'chevron-up-outline'
+                      : 'chevron-down-outline'
+                  "
+                ></ion-icon>
+              </button>
+
+              @if (bannedHeroIds().length > 0) {
+                <button
+                  type="button"
+                  class="clear-bans-btn"
+                  [disabled]="isSpinning()"
+                  (click)="clearBans()"
+                >
+                  Limpiar
+                </button>
+              }
+            </div>
+
+            @if (showBanPicker()) {
+              <div class="ban-picker">
+                <div class="search-inline">
+                  <ion-icon name="search-outline"></ion-icon>
+                  <input
+                    type="text"
+                    placeholder="Buscar héroe..."
+                    [value]="banSearch()"
+                    (input)="onBanSearchInput($event)"
+                  />
+                  @if (banSearch()) {
+                    <button
+                      type="button"
+                      class="clear-search-btn"
+                      (click)="clearBanSearch()"
+                    >
+                      <ion-icon name="close-outline"></ion-icon>
+                    </button>
+                  }
+                </div>
+
+                @if (banLimitReached()) {
+                  <p class="limit-note">
+                    Límite de {{ MAX_BANS }} héroes bloqueados alcanzado.
+                  </p>
+                }
+
+                <div class="ban-grid">
+                  @for (hero of banPickerHeroes(); track hero.id) {
+                    @let selected = isBanned(hero.id);
+                    <button
+                      type="button"
+                      class="ban-option"
+                      [class.banned]="selected"
+                      [disabled]="!selected && banLimitReached()"
+                      (click)="toggleBanHero(hero.id)"
+                    >
+                      <span class="dot" [class]="hero.role.toLowerCase()"></span>
+                      <span class="ban-option-name">{{ hero.name }}</span>
+                      @if (selected) {
+                        <ion-icon name="ban-outline"></ion-icon>
+                      }
+                    </button>
+                  } @empty {
+                    <p class="ban-empty">No se encontraron héroes.</p>
+                  }
+                </div>
+              </div>
+            }
+          }
+        }
+      </div>
+    </div>
+
+    <!-- Selector de COMODÍN -->
+    @if (wildcardActive()) {
+      <div class="surface-card wildcard-card">
+        <div class="wildcard-head">
+          <span class="wildcard-badge">
+            <ion-icon name="sparkles-outline"></ion-icon>
+            Comodín
+          </span>
+        </div>
+
+        <h2 class="wildcard-title">Elige el personaje que quieras</h2>
+        <p class="wildcard-sub">
+          Selecciona cualquier héroe disponible de tu rol para esta partida.
+        </p>
+
+        <div class="search-inline">
+          <ion-icon name="search-outline"></ion-icon>
+          <input
+            type="text"
+            placeholder="Buscar personaje..."
+            [value]="wildcardSearch()"
+            (input)="onWildcardSearchInput($event)"
+          />
+          @if (wildcardSearch()) {
+            <button
+              type="button"
+              class="clear-search-btn"
+              (click)="clearWildcardSearch()"
+            >
+              <ion-icon name="close-outline"></ion-icon>
+            </button>
+          }
+        </div>
+
+        <div class="wildcard-list">
+          @for (hero of wildcardHeroes(); track hero.id) {
+            <button
+              type="button"
+              class="wildcard-item"
+              [disabled]="isSavingResult()"
+              (click)="selectWildcardHero(hero)"
+            >
+              <div class="mini-avatar" [class]="hero.role.toLowerCase()">
+                @if (canShowImage(hero.imageUrl)) {
+                  <img
+                    [src]="hero.imageUrl"
+                    [alt]="hero.name"
+                    (error)="onHeroImageError(hero.imageUrl)"
+                  />
+                } @else {
+                  <span>{{ getHeroInitials(hero.name) }}</span>
+                }
+              </div>
+              <div class="wildcard-item-info">
+                <strong>{{ hero.name }}</strong>
+                <span class="role-tag" [class]="hero.role.toLowerCase()">
+                  {{ getRoleLabel(hero.role) }}
+                </span>
+              </div>
+              <span class="wildcard-wins">{{ getHeroWins(hero.id) }}/2</span>
+            </button>
+          } @empty {
+            <p class="ban-empty">No se encontraron personajes.</p>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Secuencia de TRAMPA / ENGAÑO -->
+    @if (trapState(); as trap) {
+      <div
+        class="surface-card match-card"
+        [class.trap-triggered]="trap.phase === 'triggered'"
+      >
+        <div class="match-hero-row">
+          <div class="hero-avatar" [class]="trap.fakeHero.role.toLowerCase()">
+            @if (canShowImage(trap.fakeHero.imageUrl)) {
+              <img
+                [src]="trap.fakeHero.imageUrl"
+                [alt]="trap.fakeHero.name"
+                (error)="onHeroImageError(trap.fakeHero.imageUrl)"
+              />
+            } @else {
+              <span>{{ getHeroInitials(trap.fakeHero.name) }}</span>
+            }
+          </div>
+
+          <div class="match-hero-info">
+            <div class="match-top">
+              <span class="match-label">
+                {{ trap.phase === 'triggered' ? '¡Engaño!' : 'Tu personaje' }}
+              </span>
+              <span class="role-tag" [class]="trap.fakeHero.role.toLowerCase()">
+                {{ getRoleLabel(trap.fakeHero.role) }}
+              </span>
+            </div>
+
+            <h2 class="hero-picked">{{ trap.fakeHero.name }}</h2>
+
+            <div class="match-status">
+              <div class="win-dots">
+                <span [class.on]="getHeroWins(trap.fakeHero.id) >= 1"></span>
+                <span [class.on]="getHeroWins(trap.fakeHero.id) >= 2"></span>
+              </div>
+              <span class="status-text">
+                {{ getHeroWins(trap.fakeHero.id) }}/2 victorias
+              </span>
+            </div>
+          </div>
+        </div>
+
+        @if (trap.phase === 'triggered') {
+          <div class="trap-banner">
+            <ion-icon name="shuffle-outline"></ion-icon>
+            <span>La ruleta cambió de opinión... girando de nuevo</span>
+          </div>
+        } @else {
+          <div class="result-buttons">
+            <ion-button class="btn-win" [disabled]="true">
+              <ion-icon slot="start" name="checkmark-outline"></ion-icon>
+              Gané
+            </ion-button>
+            <ion-button class="btn-loss" [disabled]="true">
+              <ion-icon slot="start" name="close-outline"></ion-icon>
+              Perdí
+            </ion-button>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Tarjeta de partida actual -->
+    @if (profile()?.currentHero; as current) {
+      <div class="surface-card match-card">
+        <div class="match-hero-row">
+          <div class="hero-avatar" [class]="current.heroRole.toLowerCase()">
+            @if (canShowImage(currentHeroImageUrl())) {
+              <img
+                [src]="currentHeroImageUrl()"
+                [alt]="current.heroName"
+                (error)="onHeroImageError(currentHeroImageUrl())"
+              />
+            } @else {
+              <span>{{ getHeroInitials(current.heroName) }}</span>
+            }
+          </div>
+
+          <div class="match-hero-info">
+            <div class="match-top">
+              <span class="match-label">Tu personaje</span>
+              <span class="role-tag" [class]="current.heroRole.toLowerCase()">
+                {{ getRoleLabel(current.heroRole) }}
+              </span>
+            </div>
+
+            <h2 class="hero-picked">{{ current.heroName }}</h2>
+
+            <div class="match-status">
+              <div class="win-dots">
+                <span [class.on]="currentHeroWins() >= 1"></span>
+                <span [class.on]="currentHeroWins() >= 2"></span>
+              </div>
+              <span class="status-text">{{ currentHeroWins() }}/2 victorias</span>
+              @if (currentHeroLosses() > 0) {
+                <span class="status-sep">·</span>
+                <span class="status-loss">{{ currentHeroLosses() }}D</span>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="result-buttons">
+          <ion-button
+            class="btn-win"
+            (click)="recordWin()"
+            [disabled]="isSavingResult() || isSpinning()"
+          >
+            @if (isSavingResult()) {
+              <ion-spinner name="crescent"></ion-spinner>
+            } @else {
+              <ion-icon slot="start" name="checkmark-outline"></ion-icon>
+              Gané
+            }
+          </ion-button>
+
+          <ion-button
+            class="btn-loss"
+            (click)="recordLoss()"
+            [disabled]="isSavingResult() || isSpinning()"
+          >
+            <ion-icon slot="start" name="close-outline"></ion-icon>
+            Perdí
+          </ion-button>
+        </div>
+
+        <p class="lock-hint">
+          Marca el resultado de tu partida para poder girar de nuevo.
+        </p>
+      </div>
+    }
+
+    <!-- Aviso del último resultado -->
+    @if (notice(); as n) {
+      <div class="notice-bar" [class]="n.type">
+        {{ n.text }}
+      </div>
+    }
+
+    <!-- Ruleta o estados límite -->
+    @if (allHeroes().length === 0) {
+      <div class="surface-card empty-card">
+        <h3>Sin héroes cargados</h3>
+        <p>Carga el listado inicial desde el panel Admin.</p>
+      </div>
+    } @else if (pendingHeroesInRole().length === 0) {
+      <div class="surface-card empty-card">
+        <ion-icon name="trophy-outline"></ion-icon>
+        <h3>Rol completado</h3>
+        <p>Ya ganaste 2 partidas con todos los personajes de esta categoría.</p>
+      </div>
+    } @else if (eligibleHeroes().length === 0) {
+      <div class="surface-card empty-card">
+        <ion-icon name="ban-outline"></ion-icon>
+        <h3>Todos los disponibles están bloqueados</h3>
+        <p>Quita al menos un bloqueo para poder girar la ruleta.</p>
+        <button
+          type="button"
+          class="unblock-all-btn"
+          (click)="clearBans()"
+          [disabled]="isLocked()"
+        >
+          Quitar bloqueos
+        </button>
+      </div>
+    } @else if (eligibleHeroes().length === 1) {
+      @let lastHero = eligibleHeroes()[0];
+      <div class="surface-card empty-card single-card">
+        <div
+          class="hero-avatar single-avatar"
+          [class]="lastHero.role.toLowerCase()"
+        >
+          @if (canShowImage(lastHero.imageUrl)) {
+            <img
+              [src]="lastHero.imageUrl"
+              [alt]="lastHero.name"
+              (error)="onHeroImageError(lastHero.imageUrl)"
+            />
+          } @else {
+            <span>{{ getHeroInitials(lastHero.name) }}</span>
+          }
+        </div>
+        <span class="single-sub">Único personaje disponible</span>
+        <h2 class="single-name">{{ lastHero.name }}</h2>
+        <ion-button
+          expand="block"
+          class="btn-primary"
+          (click)="assignSingleHero(lastHero)"
+          [disabled]="isLocked()"
+        >
+          <ion-icon slot="start" name="play-outline"></ion-icon>
+          {{
+            hasActiveHero()
+              ? 'Registra tu partida primero'
+              : 'Jugar con ' + lastHero.name
+          }}
+        </ion-button>
+      </div>
+    } @else {
+      <div
+        #wheelStage
+        class="wheel-stage"
+        [class.dimmed]="hasActiveHero() || wildcardActive()"
+        [class.spinning]="isSpinning()"
+      >
+        <div
+          class="live-visor"
+          [class.active]="isSpinning() || liveSlice() !== null"
+          [class.tense]="isTensionZone()"
+          [class.wildcard]="liveSlice()?.kind === 'WILDCARD'"
+        >
+          @if (liveSlice(); as currentSlice) {
+            @if (currentSlice.kind === 'WILDCARD') {
+              <ion-icon name="sparkles-outline" class="visor-star"></ion-icon>
+              <span class="visor-name">COMODÍN</span>
+            } @else {
+              <span
+                class="dot"
+                [class]="currentSlice.hero.role.toLowerCase()"
+              ></span>
+              <span class="visor-name">{{ currentSlice.hero.name }}</span>
+            }
+          } @else {
+            <span class="visor-placeholder">Listo para girar</span>
+          }
+        </div>
+
+        <div class="pointer-mount">
+          <div #wheelPointer class="pointer"></div>
+        </div>
+
+        <canvas #wheelCanvas class="wheel-canvas"></canvas>
+
+        <ion-button
+          expand="block"
+          class="btn-primary spin-action"
+          (click)="spinWheel()"
+          [disabled]="isLocked()"
+        >
+          <ion-icon slot="start" name="refresh-outline"></ion-icon>
+          @if (isSpinning()) {
+            Girando...
+          } @else if (trapState() !== null) {
+            Espera...
+          } @else if (wildcardActive()) {
+            Elige tu héroe arriba
+          } @else if (hasActiveHero()) {
+            Registra el resultado primero
+          } @else {
+            Girar ruleta
+          }
+        </ion-button>
+      </div>
+    }
+  </div>
+</ion-content>

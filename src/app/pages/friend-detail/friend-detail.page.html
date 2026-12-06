@@ -1,0 +1,203 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/friends"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ friend()?.displayName ?? 'Detalle' }}</ion-title>
+    <ion-buttons slot="end">
+      <span class="readonly-tag">Solo lectura</span>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="page-wrap">
+    @if (friend() === undefined) {
+      <div class="loading-wrap">
+        <ion-spinner name="crescent" color="primary"></ion-spinner>
+      </div>
+    } @else if (friend() === null) {
+      <div class="surface-card empty-card">
+        <p>No se encontró a este jugador.</p>
+      </div>
+    } @else {
+      @let f = friend()!;
+
+      <!-- Resumen del amigo + estadísticas divertidas -->
+      <div class="surface-card summary-card">
+        <div class="summary-top">
+          <div>
+            <h2>{{ f.displayName }}</h2>
+            <p class="sub-line">
+              &#64;{{ f.username }} · {{ totalWins() }}V / {{ totalLosses() }}D
+            </p>
+          </div>
+          <div class="score-col">
+            <strong>{{ completedTotal() }}/{{ allHeroes().length }}</strong>
+            <span>{{ completionPercent() }}%</span>
+          </div>
+        </div>
+
+        <div class="bar-track">
+          <div
+            class="bar-fill"
+            [style.width.%]="completionPercent()"
+          ></div>
+        </div>
+
+        <div class="detail-fun-row">
+          <span class="detail-pill">
+            Winrate: <strong>{{ winratePercent() }}%</strong>
+          </span>
+          <span class="detail-pill">
+            Partidas: <strong>{{ matchesPlayed() }}</strong>
+          </span>
+          @if (cursedHero(); as cursed) {
+            <span class="detail-pill cursed">
+              <ion-icon name="flame-outline"></ion-icon>
+              Maldito: <strong>{{ cursed.name }}</strong> ({{ cursed.losses }}D)
+            </span>
+          }
+        </div>
+      </div>
+
+      <!-- Personaje actual del amigo con foto -->
+      @if (f.currentHero; as active) {
+        @let activeImg = getActiveHeroImage(active);
+        <div class="surface-card active-card">
+          <div class="active-hero-row">
+            <div
+              class="active-avatar"
+              [class]="active.heroRole.toLowerCase()"
+            >
+              @if (canShowImage(activeImg)) {
+                <img
+                  [src]="activeImg"
+                  [alt]="active.heroName"
+                  (error)="onHeroImageError(activeImg)"
+                />
+              } @else {
+                <span>{{ getHeroInitials(active.heroName) }}</span>
+              }
+            </div>
+
+            <div class="active-hero-info">
+              <div class="active-top">
+                <span class="active-caption">Jugando ahora</span>
+                <span class="role-tag" [class]="active.heroRole.toLowerCase()">
+                  {{ getRoleLabel(active.heroRole) }}
+                </span>
+              </div>
+              <h3>{{ active.heroName }}</h3>
+              <p class="active-wins">
+                {{ getWins(active.heroId) }}/2 victorias
+                @if (getLosses(active.heroId) > 0) {
+                  · {{ getLosses(active.heroId) }} derrotas
+                }
+              </p>
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- Filtros -->
+      <div class="role-tabs">
+        @for (opt of roleOptions; track opt.id) {
+          <button
+            type="button"
+            class="role-tab"
+            [class]="opt.css"
+            [class.active]="selectedRole() === opt.id"
+            (click)="selectedRole.set(opt.id)"
+          >
+            {{ opt.label }}
+          </button>
+        }
+      </div>
+
+      <div class="filter-chips">
+        @for (st of statusOptions; track st.id) {
+          <button
+            type="button"
+            class="filter-chip"
+            [class.active]="selectedStatus() === st.id"
+            (click)="selectedStatus.set(st.id)"
+          >
+            {{ st.label }}
+          </button>
+        }
+      </div>
+
+      <!-- Lista de héroes con foto (solo lectura) -->
+      @if (filteredHeroes().length > 0) {
+        <div class="hero-list">
+          @for (hero of filteredHeroes(); track hero.id) {
+            @let wins = getWins(hero.id);
+            @let losses = getLosses(hero.id);
+
+            <div class="hero-item">
+              <div class="hero-item-left with-avatar">
+                <div
+                  class="hero-thumb"
+                  [class]="hero.role.toLowerCase()"
+                  [class.completed]="wins >= 2"
+                >
+                  @if (canShowImage(hero.imageUrl)) {
+                    <img
+                      [src]="hero.imageUrl"
+                      [alt]="hero.name"
+                      loading="lazy"
+                      (error)="onHeroImageError(hero.imageUrl)"
+                    />
+                  } @else {
+                    <span>{{ getHeroInitials(hero.name) }}</span>
+                  }
+                </div>
+
+                <div class="hero-text">
+                  <div class="hero-name-row">
+                    <h4>{{ hero.name }}</h4>
+                    @if (f.currentHero?.heroId === hero.id) {
+                      <span class="now-badge">En juego</span>
+                    }
+                  </div>
+                  <span class="role-tag" [class]="hero.role.toLowerCase()">
+                    {{ getRoleLabel(hero.role) }}
+                  </span>
+                </div>
+              </div>
+
+              <div class="hero-item-right">
+                @if (wins >= 2) {
+                  <span class="done-label">
+                    <ion-icon name="checkmark-circle"></ion-icon>
+                    Listo
+                  </span>
+                } @else {
+                  <div class="wins-inline">
+                    <div class="win-dots">
+                      <span [class.on]="wins >= 1"></span>
+                      <span [class.on]="wins >= 2"></span>
+                    </div>
+                    <span>{{ wins }}/2</span>
+                  </div>
+                }
+
+                @if (losses > 0) {
+                  <span class="loss-note">
+                    {{ losses }} {{ losses === 1 ? 'derrota' : 'derrotas' }}
+                  </span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="surface-card empty-card">
+          <ion-icon name="trophy-outline"></ion-icon>
+          <p>No hay personajes en esta categoría.</p>
+        </div>
+      }
+    }
+  </div>
+</ion-content>

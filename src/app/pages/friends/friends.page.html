@@ -1,0 +1,141 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Amigos</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="onLogout()" aria-label="Cerrar sesión">
+        <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="page-wrap">
+    <div class="top-info">
+      <span>{{ visiblePlayers().length }} jugadores en el reto</span>
+      <span class="sub-hint">Toca para ver detalle</span>
+    </div>
+
+    <div class="friends-stack">
+      @for (entry of rankedPlayers(); track entry.player.uid; let i = $index) {
+        @let p = entry.player;
+        <button
+          type="button"
+          class="friend-card"
+          [class.is-me]="isMe(p)"
+          (click)="openFriendDetail(p.uid)"
+        >
+          <div class="friend-top">
+            <div class="friend-id">
+              <span class="rank-num" [class.top]="i === 0">{{ i + 1 }}</span>
+              <div class="friend-names">
+                <div class="name-row">
+                  <h3>{{ p.displayName }}</h3>
+                  @if (isMe(p)) {
+                    <span class="me-pill">Tú</span>
+                  }
+                </div>
+                <span class="username-txt">&#64;{{ p.username }}</span>
+              </div>
+            </div>
+
+            <div class="friend-score">
+              <strong>{{ entry.completed }}/{{ totalHeroes() }}</strong>
+              <span>{{ entry.percent }}%</span>
+            </div>
+          </div>
+
+          <div class="bar-track">
+            <div
+              class="bar-fill"
+              [style.width.%]="entry.percent"
+            ></div>
+          </div>
+
+          <!-- Estadísticas divertidas -->
+          <div class="fun-stats-row">
+            <span class="fun-pill">
+              Winrate: <strong>{{ entry.winrate }}%</strong>
+            </span>
+            <span class="fun-pill">
+              Partidas: <strong>{{ entry.matchesPlayed }}</strong>
+            </span>
+            @if (entry.cursedHeroName) {
+              <span class="fun-pill cursed">
+                <ion-icon name="flame-outline"></ion-icon>
+                Maldito: <strong>{{ entry.cursedHeroName }}</strong>
+                ({{ entry.cursedHeroLosses }}D)
+              </span>
+            }
+          </div>
+
+          <div class="friend-footer">
+            @if (p.currentHero; as hero) {
+              @let heroImg = getCurrentHeroImage(hero);
+              <div class="playing-box">
+                <div
+                  class="active-thumb"
+                  [class]="hero.heroRole.toLowerCase()"
+                >
+                  @if (canShowImage(heroImg)) {
+                    <img
+                      [src]="heroImg"
+                      [alt]="hero.heroName"
+                      (error)="onHeroImageError(heroImg)"
+                    />
+                  } @else {
+                    <span>{{ getHeroInitials(hero.heroName) }}</span>
+                  }
+                </div>
+
+                <div class="playing-meta">
+                  <div class="playing-title">
+                    <span class="playing-prefix">Jugando:</span>
+                    <strong>{{ hero.heroName }}</strong>
+                  </div>
+                  <span class="role-tag" [class]="hero.heroRole.toLowerCase()">
+                    {{ getRoleLabel(hero.heroRole) }}
+                  </span>
+                </div>
+              </div>
+            } @else {
+              <span class="idle-line">
+                Sin partida activa · {{ entry.totalWins }}V / {{ entry.totalLosses }}D
+              </span>
+            }
+            <ion-icon name="chevron-forward-outline"></ion-icon>
+          </div>
+        </button>
+      } @empty {
+        <div class="surface-card empty-card">
+          <ion-icon name="people-outline"></ion-icon>
+          <h3>Aún no hay jugadores</h3>
+          <p>Cuando se creen cuentas de amigos aparecerán aquí.</p>
+        </div>
+      }
+    </div>
+
+    <!-- Feed de actividad reciente (últimos 10 eventos) -->
+    <div class="surface-card activity-card">
+      <div class="activity-head">
+        <h3>Actividad reciente</h3>
+        <span>Últimos {{ visibleActivity().length }}</span>
+      </div>
+
+      <div class="activity-list">
+        @for (ev of visibleActivity(); track ev.id ?? ev.message) {
+          <div class="activity-item" [class]="ev.type.toLowerCase()">
+            <span class="ev-icon">
+              <ion-icon [name]="getActivityIcon(ev)"></ion-icon>
+            </span>
+            <p class="ev-msg">{{ ev.message }}</p>
+          </div>
+        } @empty {
+          <p class="activity-empty">
+            Aún no hay eventos registrados en la sesión.
+          </p>
+        }
+      </div>
+    </div>
+  </div>
+</ion-content>

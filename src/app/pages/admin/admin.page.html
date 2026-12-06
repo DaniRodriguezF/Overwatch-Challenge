@@ -1,0 +1,433 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>Administración</ion-title>
+    <ion-buttons slot="end">
+      <ion-button (click)="onLogout()" aria-label="Cerrar sesión">
+        <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true">
+  <div class="page-wrap">
+    <!-- 1. Probabilidades de la Ruleta en vivo -->
+    <div class="surface-card admin-card">
+      <div class="section-head-icon">
+        <h2 class="section-title">Probabilidades de la ruleta</h2>
+        <ion-icon name="options-outline"></ion-icon>
+      </div>
+
+      <div class="slider-block">
+        <div class="slider-top">
+          <label for="wildcardRange">Comodín (elección libre)</label>
+          <strong class="pct-pill amber">{{ wildcardPercent() }}%</strong>
+        </div>
+        <input
+          id="wildcardRange"
+          type="range"
+          min="0"
+          max="50"
+          step="1"
+          class="ow-range"
+          [value]="wildcardPercent()"
+          (input)="onWildcardRange($event)"
+        />
+        <span class="slider-hint">
+          @if (wildcardPercent() === 0) {
+            Desactivado
+          } @else {
+            Aprox. 1 cada {{ (100 / wildcardPercent()).toFixed(0) }} giros
+          }
+        </span>
+      </div>
+
+      <div class="slider-block">
+        <div class="slider-top">
+          <label for="trapRange">Engaño (doble giro sorpresa)</label>
+          <strong class="pct-pill red">{{ trapPercent() }}%</strong>
+        </div>
+        <input
+          id="trapRange"
+          type="range"
+          min="0"
+          max="50"
+          step="1"
+          class="ow-range red-range"
+          [value]="trapPercent()"
+          (input)="onTrapRange($event)"
+        />
+        <span class="slider-hint">
+          @if (trapPercent() === 0) {
+            Desactivado
+          } @else {
+            Aprox. 1 cada {{ (100 / trapPercent()).toFixed(0) }} giros
+          }
+        </span>
+      </div>
+
+      @if (configError()) {
+        <p class="msg-line error">{{ configError() }}</p>
+      }
+      @if (configMessage()) {
+        <p class="msg-line ok">{{ configMessage() }}</p>
+      }
+
+      <button
+        type="button"
+        class="sync-btn"
+        (click)="onSaveRouletteConfig()"
+        [disabled]="isSavingConfig()"
+      >
+        @if (isSavingConfig()) {
+          <ion-spinner name="crescent"></ion-spinner>
+          Guardando...
+        } @else {
+          <ion-icon name="save-outline"></ion-icon>
+          Guardar probabilidades en vivo
+        }
+      </button>
+    </div>
+
+    <!-- 2. Cuentas registradas + Botón Corregir progreso -->
+    <div class="surface-card admin-card">
+      <h2 class="section-title">Cuentas y corrector ({{ players().length }})</h2>
+
+      <div class="accounts-list">
+        @for (player of players(); track player.uid) {
+          <div class="account-row">
+            <div class="account-meta">
+              <div class="account-name-line">
+                <h4>{{ player.displayName }}</h4>
+                <span class="role-label" [class.admin]="player.role === 'admin'">
+                  {{ player.role === 'admin' ? 'Admin' : 'Jugador' }}
+                </span>
+              </div>
+              <span>
+                &#64;{{ player.username }} · {{ player.completedCount }} completados
+              </span>
+            </div>
+
+            <button
+              type="button"
+              class="fix-btn"
+              (click)="openCorrector(player)"
+            >
+              <ion-icon name="create-outline"></ion-icon>
+              Corregir
+            </button>
+          </div>
+        } @empty {
+          <p class="empty-txt">No hay cuentas registradas.</p>
+        }
+      </div>
+    </div>
+
+    <!-- 3. Crear cuenta de amigo -->
+    <div class="surface-card admin-card">
+      <h2 class="section-title">Crear cuenta de amigo</h2>
+
+      <form (ngSubmit)="onCreatePlayer()">
+        <div class="field-block">
+          <label>Nombre visible</label>
+          <div class="clean-input-wrap">
+            <ion-input
+              name="displayName"
+              placeholder="Ej. Carlos"
+              [(ngModel)]="displayName"
+              [disabled]="isCreating()"
+              required
+            ></ion-input>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label>Usuario de acceso</label>
+          <div class="clean-input-wrap">
+            <ion-input
+              name="username"
+              placeholder="Sin espacios, ej. carlos"
+              [(ngModel)]="username"
+              autocapitalize="none"
+              [disabled]="isCreating()"
+              required
+            ></ion-input>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label>Contraseña</label>
+          <div class="clean-input-wrap">
+            <ion-input
+              name="password"
+              placeholder="Mínimo 6 caracteres"
+              [(ngModel)]="password"
+              [disabled]="isCreating()"
+              required
+            ></ion-input>
+          </div>
+        </div>
+
+        @if (errorMessage()) {
+          <p class="msg-line error">{{ errorMessage() }}</p>
+        }
+
+        <ion-button
+          expand="block"
+          type="submit"
+          class="btn-primary"
+          [disabled]="isCreating()"
+        >
+          @if (isCreating()) {
+            <ion-spinner name="crescent"></ion-spinner>
+          } @else {
+            <ion-icon slot="start" name="person-add-outline"></ion-icon>
+            Crear jugador
+          }
+        </ion-button>
+      </form>
+
+      @if (lastCreated(); as created) {
+        <div class="created-summary">
+          <p class="created-head">Cuenta creada para {{ created.displayName }}</p>
+          <p>Usuario: <strong>{{ created.username }}</strong></p>
+          <p>Contraseña: <strong>{{ created.password }}</strong></p>
+
+          <button
+            type="button"
+            class="copy-action"
+            (click)="copyCreatedCredentials()"
+          >
+            <ion-icon
+              [name]="copiedCredentials() ? 'checkmark-outline' : 'copy-outline'"
+            ></ion-icon>
+            {{ copiedCredentials() ? 'Datos copiados' : 'Copiar credenciales' }}
+          </button>
+        </div>
+      }
+    </div>
+
+    <!-- 4. Catálogo de héroes -->
+    <div class="surface-card admin-card">
+      <div class="catalog-head">
+        <div>
+          <h2 class="section-title">Héroes ({{ heroes().length }})</h2>
+          <span class="photos-count">
+            {{ heroCounts().withPhoto }}/{{ heroes().length }} con foto
+          </span>
+        </div>
+        <span class="counts-inline">
+          {{ heroCounts().tank }}T · {{ heroCounts().damage }}D · {{ heroCounts().support }}S
+        </span>
+      </div>
+
+      <div class="catalog-actions">
+        <button
+          type="button"
+          class="sync-btn"
+          (click)="onSyncHeroesWithPhotos()"
+          [disabled]="isSyncingHeroes() || isSeedingHeroes()"
+        >
+          @if (isSyncingHeroes()) {
+            <ion-spinner name="crescent"></ion-spinner>
+            Sincronizando fotos...
+          } @else {
+            <ion-icon name="sync-outline"></ion-icon>
+            Sincronizar héroes y fotos
+          }
+        </button>
+
+        <button
+          type="button"
+          class="secondary-btn"
+          (click)="onSeedHeroes()"
+          [disabled]="isSeedingHeroes() || isSyncingHeroes()"
+        >
+          <ion-icon name="cloud-upload-outline"></ion-icon>
+          {{ isSeedingHeroes() ? 'Cargando...' : 'Cargar lista base local' }}
+        </button>
+      </div>
+
+      <form (ngSubmit)="onAddHero()" class="add-hero-form">
+        <div class="field-block">
+          <label>Agregar o actualizar héroe</label>
+          <div class="clean-input-wrap">
+            <ion-input
+              name="newHeroName"
+              placeholder="Ej. Tracer"
+              [(ngModel)]="newHeroName"
+              [disabled]="isAddingHero()"
+            ></ion-input>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label>Rol</label>
+          <div class="clean-input-wrap">
+            <ion-select
+              name="newHeroRole"
+              interface="popover"
+              [(ngModel)]="newHeroRole"
+              [disabled]="isAddingHero()"
+            >
+              <ion-select-option value="TANK">Tanque</ion-select-option>
+              <ion-select-option value="DAMAGE">Daño</ion-select-option>
+              <ion-select-option value="SUPPORT">Support</ion-select-option>
+            </ion-select>
+          </div>
+        </div>
+
+        <div class="field-block">
+          <label>URL de foto (opcional)</label>
+          <div class="clean-input-wrap">
+            <ion-input
+              name="newHeroImageUrl"
+              placeholder="https://... o assets/heroes/tracer.png"
+              [(ngModel)]="newHeroImageUrl"
+              [disabled]="isAddingHero()"
+            ></ion-input>
+          </div>
+        </div>
+
+        @if (heroError()) {
+          <p class="msg-line error">{{ heroError() }}</p>
+        }
+
+        @if (heroMessage()) {
+          <p class="msg-line ok">{{ heroMessage() }}</p>
+        }
+
+        <button
+          type="submit"
+          class="secondary-btn"
+          [disabled]="isAddingHero()"
+        >
+          <ion-icon name="add-outline"></ion-icon>
+          {{ isAddingHero() ? 'Guardando...' : 'Guardar héroe' }}
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL CORRECTOR DE PROGRESO (SOLO ADMIN) -->
+  <ion-modal
+    [isOpen]="editingPlayer() !== null"
+    (didDismiss)="closeCorrector()"
+  >
+    <ng-template>
+      <ion-header>
+        <ion-toolbar>
+          <ion-title>
+            Corregir: {{ editingPlayer()?.displayName }}
+          </ion-title>
+          <ion-buttons slot="end">
+            <ion-button (click)="closeCorrector()" aria-label="Cerrar">
+              <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="corrector-content">
+        @if (editingPlayer(); as player) {
+          <div class="page-wrap">
+            @if (player.currentHero; as active) {
+              <div class="surface-card active-fix-card">
+                <div>
+                  <span class="active-fix-label">Héroe activo ahora</span>
+                  <strong>{{ active.heroName }}</strong>
+                </div>
+                <button
+                  type="button"
+                  class="release-btn"
+                  [disabled]="isClearingActive()"
+                  (click)="clearPlayerActiveHero()"
+                >
+                  {{ isClearingActive() ? 'Liberando...' : 'Liberar héroe' }}
+                </button>
+              </div>
+            }
+
+            <div class="corrector-search">
+              <ion-icon name="search-outline"></ion-icon>
+              <input
+                type="text"
+                placeholder="Buscar personaje a corregir..."
+                [value]="correctorSearch()"
+                (input)="onCorrectorSearchInput($event)"
+              />
+              @if (correctorSearch()) {
+                <button
+                  type="button"
+                  class="clear-btn"
+                  (click)="correctorSearch.set('')"
+                >
+                  <ion-icon name="close-outline"></ion-icon>
+                </button>
+              }
+            </div>
+
+            <div class="corrector-list">
+              @for (hero of correctorHeroes(); track hero.id) {
+                @let wins = getPlayerWins(player, hero.id);
+                @let losses = getPlayerLosses(player, hero.id);
+                @let isBusy = busyHeroId() === hero.id;
+
+                <div class="corrector-row">
+                  <div class="corrector-hero">
+                    <h4>{{ hero.name }}</h4>
+                    <span class="role-tag" [class]="hero.role.toLowerCase()">
+                      {{ hero.role }}
+                    </span>
+                  </div>
+
+                  <div class="corrector-steppers">
+                    <div class="mini-stepper">
+                      <span class="step-lbl">V</span>
+                      <button
+                        type="button"
+                        [disabled]="isBusy || wins <= 0"
+                        (click)="adjustPlayerWins(hero, -1)"
+                      >
+                        <ion-icon name="remove-outline"></ion-icon>
+                      </button>
+                      <strong [class.done]="wins >= 2">{{ wins }}/2</strong>
+                      <button
+                        type="button"
+                        class="plus-v"
+                        [disabled]="isBusy || wins >= 2"
+                        (click)="adjustPlayerWins(hero, 1)"
+                      >
+                        <ion-icon name="add-outline"></ion-icon>
+                      </button>
+                    </div>
+
+                    <div class="mini-stepper">
+                      <span class="step-lbl">D</span>
+                      <button
+                        type="button"
+                        [disabled]="isBusy || losses <= 0"
+                        (click)="adjustPlayerLosses(hero, -1)"
+                      >
+                        <ion-icon name="remove-outline"></ion-icon>
+                      </button>
+                      <strong class="loss-num">{{ losses }}</strong>
+                      <button
+                        type="button"
+                        class="plus-d"
+                        [disabled]="isBusy"
+                        (click)="adjustPlayerLosses(hero, 1)"
+                      >
+                        <ion-icon name="add-outline"></ion-icon>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+</ion-content>
